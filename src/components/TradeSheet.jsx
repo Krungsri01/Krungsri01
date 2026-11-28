@@ -56,20 +56,19 @@ export default function TradeSheet({ side, onClose, price, account, timed, onTra
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, side])
 
-  // ເງິນບາດ → ອອນຊ໌ ປັດຂຶ້ນ 4 ຕຳແໜ່ງ ໃຫ້ຍອດບໍ່ຕ່ຳກວ່າຈຳນວນທີ່ເລືອກ
+  // ກົດປຸ່ມເງິນບາດ → ຈຳນວນເງິນເທົ່າປຸ່ມພໍດີ
   function pickThb(v) {
     if (!price) return
-    form.setQuantity((Math.ceil((v / price) * 10000) / 10000).toString())
+    form.setAmount(String(v))
     setPicked(`thb-${v}`)
     setCustomThb('')
   }
 
-  // ພິມຈຳນວນເອງ: ແປງບາດ → ອອນຊ໌ ຄືກັບປຸ່ມ (ຍອດຕ່ຳກວ່າຂັ້ນຕ່ຳ → ຂຶ້ນຂໍ້ຄວາມເຕືອນ ແລະ ປຸ່ມຢືນຢັນກົດບໍ່ໄດ້)
+  // ພິມຈຳນວນເອງ (ຍອດຕ່ຳກວ່າຂັ້ນຕ່ຳ → ຂຶ້ນຂໍ້ຄວາມເຕືອນ ແລະ ປຸ່ມຢືນຢັນກົດບໍ່ໄດ້)
   function typeThb(text) {
     setCustomThb(text)
     setPicked('custom')
-    const v = Number(text)
-    form.setQuantity(price && v > 0 ? (Math.ceil((v / price) * 10000) / 10000).toString() : '')
+    form.setAmount(Number(text) > 0 ? text : '')
   }
 
   function pickDuration(s) {
@@ -99,9 +98,9 @@ export default function TradeSheet({ side, onClose, price, account, timed, onTra
   // ປຸ່ມຈຳນວນເງິນ: ມີເວລາ → ເລີ່ມດ້ວຍຍອດຂັ້ນຕ່ຳຂອງເວລານັ້ນ ແລ້ວຕາມດ້ວຍປຸ່ມທີ່ສູງກວ່າ
   const presetThb = presets?.thb ?? []
   const thbChips = minAmount ? [minAmount, ...presetThb.filter((v) => v > minAmount)] : presetThb
-  const belowMin = Boolean(minAmount && form.validQty && price && form.estimate < minAmount)
+  const belowMin = Boolean(minAmount && form.validAmount && price && form.estimate < minAmount)
   // ຊື້ ແລະ ຂາຍ ກັນເງິນສົດເທົ່າກັນ → ເງິນບໍ່ພໍ = ບອກກ່ອນ ບໍ່ຕ້ອງສົ່ງໄປໃຫ້ເຊີບເວີປະຕິເສດ
-  const notEnough = Boolean(account && form.validQty && form.estimate > account.cash)
+  const notEnough = Boolean(account && form.validAmount && form.estimate > account.cash)
   const verb = isBuy ? 'ซื้อขึ้น' : 'ซื้อลง'
   const title = isBuy ? '▲ ซื้อขึ้น' : '▼ ซื้อลง'
   const confirmText = `${verb} ${duration}S`
@@ -211,25 +210,25 @@ export default function TradeSheet({ side, onClose, price, account, timed, onTra
           </div>
           <div>
             <dt>จำนวนเงิน</dt>
-            <dd className="bill-strong">{form.validQty && price ? formatThb(form.estimate) : '-'}</dd>
+            <dd className="bill-strong">{form.validAmount && price ? formatThb(form.estimate) : '-'}</dd>
           </div>
           <div>
             <dt>{isBuy ? 'ถ้าราคาขึ้น' : 'ถ้าราคาลง'} (ถูก)</dt>
             <dd className="up">
-              {form.validQty && price ? `${formatThb(form.estimate * (1 + pct / 100))} (+${formatThb(form.estimate * pct / 100)})` : '-'}
+              {form.validAmount && price ? `${formatThb(form.estimate * (1 + pct / 100))} (+${formatThb(form.estimate * pct / 100)})` : '-'}
             </dd>
           </div>
           <div>
             <dt>{isBuy ? 'ถ้าราคาลง' : 'ถ้าราคาขึ้น'} (ผิด)</dt>
             <dd className="down">
-              {form.validQty && price ? `฿0 (−${formatThb(form.estimate)} เสียทั้งหมด)` : '-'}
+              {form.validAmount && price ? `฿0 (−${formatThb(form.estimate)} เสียทั้งหมด)` : '-'}
             </dd>
           </div>
           <div>
             <dt>เงินสดคงเหลือ</dt>
             <dd>
               {account ? formatThb(account.cash) : '-'}
-              {account && form.validQty && !notEnough && (
+              {account && form.validAmount && !notEnough && (
                 <span className="bill-next">
                   → {formatThb(account.cash - form.estimate)}
                 </span>
