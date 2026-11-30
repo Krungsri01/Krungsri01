@@ -236,11 +236,6 @@ export default function TradeSheet({ side, onClose, price, account, timed, onTra
             </dd>
           </div>
         </dl>
-        {duration && (
-          <p className="muted small bill-note">
-            {`ครบ ${duration / 60} นาที ระบบปิดให้อัตโนมัติ · ทายถูก +${pct}%, ทายผิด −${pct}%, ราคาเท่าเดิม = คืนเงินเต็ม`}
-          </p>
-        )}
 
         {belowMin && (
           <p className="msg error">

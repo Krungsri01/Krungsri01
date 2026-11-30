@@ -2358,10 +2358,6 @@ textarea:focus {
   font-weight: 500;
   color: var(--gold);
 }
-.bill-note {
-  margin: 0 0 12px;
-  text-align: center;
-}
 
 /* ປຸ່ມຈຳນວນທີ່ເລືອກຢູ່: ຂອບທອງ + ພື້ນທອງ + ເຄື່ອງໝາຍ ✓ */
 .btn-ghost.amount-chip.active {
