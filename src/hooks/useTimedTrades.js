@@ -8,7 +8,7 @@ export const DURATIONS = [300, 600, 900, 1200] // ວິນາທີ (ຕ້ອ�
 // ຍອດເງິນຂັ້ນຕ່ຳຕາມເວລາ (ຕ້ອງກົງກັບ migration 019 — ເຊີບເວີກວດຊ້ຳ)
 export const MIN_AMOUNT_BY_DURATION = { 300: 1000, 600: 200000, 900: 500000, 1200: 1500000 }
 // ເປີເຊັນຕາມເວລາ (ຕ້ອງກົງກັບ timed_trade_pct ໃນ migration 034 — ເຊີບເວີເປັນຄົນຄິດຜົນແທ້)
-//   ທາຍຖືກ = +%, ທາຍຜິດ = ເສຍທັງໝົດ (migration 029), ລາຄາເທົ່າເດີມ = ຄືນເຕັມ
+//   ທາຍຖືກ = +%, ທາຍຜິດ = −% (migration 036), ລາຄາເທົ່າເດີມ = ຄືນເຕັມ
 export const PAYOUT_PCT_BY_DURATION = { 300: 6, 600: 10, 900: 15, 1200: 20 }
 
 // ຜົນປະມານ ຂອງລາຍການທີ່ຍັງເປີດຢູ່ ຖ້າປິດທີ່ລາຄາຕອນນີ້ (ແບບເປີເຊັນຄົງທີ່, migration 028)
@@ -17,7 +17,7 @@ export function openPl(row, price) {
   if (!price || price === row.entry_price_thb) return 0
   const pct = (PAYOUT_PCT_BY_DURATION[row.duration_s] ?? 0) / 100
   const right = row.side === 'sell' ? price < row.entry_price_thb : price > row.entry_price_thb
-  return right ? row.cost_thb * pct : -row.cost_thb
+  return right ? row.cost_thb * pct : -row.cost_thb * pct
 }
 export const sideLabel = (side) => (side === 'sell' ? 'ซื้อลง' : 'ซื้อขึ้น')
 

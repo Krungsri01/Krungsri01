@@ -221,7 +221,7 @@ export default function TradeSheet({ side, onClose, price, account, timed, onTra
           <div>
             <dt>{isBuy ? 'ถ้าราคาลง' : 'ถ้าราคาขึ้น'} (ผิด)</dt>
             <dd className="down">
-              {form.validAmount && price ? `฿0 (−${formatThb(form.estimate)} เสียทั้งหมด)` : '-'}
+              {form.validAmount && price ? `${formatThb(form.estimate * (1 - pct / 100))} (−${formatThb(form.estimate * pct / 100)})` : '-'}
             </dd>
           </div>
           <div>
@@ -238,7 +238,7 @@ export default function TradeSheet({ side, onClose, price, account, timed, onTra
         </dl>
         {duration && (
           <p className="muted small bill-note">
-            {`ครบ ${duration / 60} นาที ระบบปิดให้อัตโนมัติ · ทายถูก +${pct}%, ทายผิด เสียเงินทั้งหมด, ราคาเท่าเดิม = คืนเงินเต็ม`}
+            {`ครบ ${duration / 60} นาที ระบบปิดให้อัตโนมัติ · ทายถูก +${pct}%, ทายผิด −${pct}%, ราคาเท่าเดิม = คืนเงินเต็ม`}
           </p>
         )}
 
