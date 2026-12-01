@@ -552,6 +552,9 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
 
   // ລາຍການ ຊື້ຂຶ້ນ/ຊື້ລົງ (admin ອ່ານໄດ້ຜ່ານ policy ຂອງ migration 038)
   const [timedTrades, setTimedTrades] = useState(null)
+  // [เพิ่ม] เก็บ id ของ timed trade ที่กำลังกด Approve
+  const [approvingTradeId, setApprovingTradeId] = useState(null)
+
   useEffect(() => {
     let cancelled = false
     supabase
@@ -567,6 +570,19 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
       cancelled = true
     }
   }, [user.id])
+
+  // [เพิ่ม] ฟังก์ชันให้ Admin กด Approve รายการ timed_trades ที่ยังเปิดอยู่
+  async function handleApproveTimedTrade(tradeId) {
+    setApprovingTradeId(tradeId)
+    try {
+      const { data, error } = await supabase.rpc('admin_approve_timed_trade', { p_trade_id: tradeId })
+      if (!error && data) {
+        setTimedTrades((prev) => (prev ?? []).map((item) => (item.id === tradeId ? { ...item, ...data } : item)))
+      }
+    } finally {
+      setApprovingTradeId(null)
+    }
+  }
 
   // computeCostBasis ຕ້ອງການລຳດັບເກົ່າ → ໃໝ່ ແຕ່ SQL ສົ່ງມາໃໝ່ → ເກົ່າ
   const basis = trades ? computeCostBasis([...trades].reverse()) : null
@@ -696,6 +712,18 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
                 </span>
                 <span>{formatThb(r.cost_thb)}</span>
                 <span className="muted small">{formatDateTime(r.opened_at)}</span>
+                {/* [เพิ่ม] ปุ่ม Approve สำหรับรายการที่ยังเปิดอยู่และยังไม่ถูก Approve */}
+                {!done && !r.is_approved && (
+                  <button
+                    type="button"
+                    className="btn-approve"
+                    disabled={approvingTradeId === r.id}
+                    onClick={() => handleApproveTimedTrade(r.id)}
+                  >
+                    {approvingTradeId === r.id ? 'กำลังอนุมัติ...' : 'Approve'}
+                  </button>
+                )}
+                {!done && r.is_approved && <span className="muted small">อนุมัติแล้ว</span>}
                 <span className={`num ${done ? trendClass(pl) : 'muted'}`}>
                   {done ? `${formatSignedThb(pl)} (${formatPct((pl / Number(r.cost_thb)) * 100)})` : 'กำลังถือ'}
                 </span>
