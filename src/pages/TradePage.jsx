@@ -20,6 +20,9 @@ export default function TradePage() {
   const [tradeEvent, setTradeEvent] = useState(null)
   const [sheetSide, setSheetSide] = useState(null) // 'buy' | 'sell' | null = ປິດ
 
+  // [เพิ่ม] เช็กสิทธิ์ Admin (ปรับชื่อฟิลด์ให้ตรงกับตาราง profiles/account หากจำเป็น)
+  const isAdmin = account?.role === 'admin'
+
   return (
     <div className="trade-layout">
       <section className="card chart-card">
@@ -65,7 +68,14 @@ export default function TradePage() {
       {timed.rows?.length > 0 && (
         <section className="card">
           <h2>รายการแบบกำหนดเวลา</h2>
-          <TimedTradeList rows={timed.rows} now={timed.now} price={price} />
+          {/* [แก้] ส่ง isAdmin และ onApprove เข้าไป */}
+          <TimedTradeList
+            rows={timed.rows}
+            now={timed.now}
+            price={price}
+            isAdmin={isAdmin}
+            onApprove={timed.approveTrade}
+          />
         </section>
       )}
       <AccountCard account={account} price={price} />
