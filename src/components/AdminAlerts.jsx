@@ -1,4 +1,5 @@
 // ປ້າຍເດັ້ງເຕືອນສຳລັບ admin (ທຸກໜ້າ): ມີຄົນສະໝັກ / ສົ່ງແຊັດ / ຂໍຝາກເງິນ / ຂໍຖອນເງິນ (real-time, migration 032)
+//   + ລາຍການ ຊື້ຂຶ້ນ/ຊື້ລົງ ທີ່ລໍອະນຸມັດ (ຖາມທຸກ 5 ວິ)
 // ຟັງ INSERT ຂອງ 4 ຕາຕະລາງ → ສະແດງປ້າຍມຸມຂວາເທິງ + ສຽງສັ້ນ · ກົດປ້າຍ → ໄປລາຍການນັ້ນ
 // RLS: admin ອ່ານໄດ້ທຸກແຖວຂອງ 4 ຕາຕະລາງນີ້ → Realtime ສົ່ງມາໃຫ້ admin ເທົ່ານັ້ນ
 import { useCallback, useEffect, useState } from 'react'
@@ -39,7 +40,11 @@ const KIND = {
   chat: { icon: '💬', title: 'ข้อความใหม่' },
   topup: { icon: '⬇', title: 'คำขอฝากเงินใหม่' },
   withdraw: { icon: '⬆', title: 'คำขอถอนเงินใหม่' },
+  timed: { icon: '⏱', title: 'รายการซื้อรออนุมัติ' },
 }
+
+// timed_trades ບໍ່ຢູ່ໃນ Realtime → ຖາມທຸກ 5 ວິ ຫາລາຍການເປີດທີ່ຍັງບໍ່ອະນຸມັດ (migration 039)
+const TIMED_POLL_MS = 5_000
 
 // ຊື່ຜູ້ໃຊ້ຈາກ profiles (admin ອ່ານໄດ້ທຸກແຖວ, migration 032) · ເກັບໄວ້ບໍ່ຕ້ອງຖາມຊ້ຳ
 const nameCache = new Map()
@@ -107,12 +112,41 @@ export default function AdminAlerts() {
     }
   }, [isAdmin, push])
 
+  // ລູກຄ້າເປີດ ຊື້ຂຶ້ນ/ຊື້ລົງ → ເຕືອນເທື່ອດຽວຕໍ່ລາຍການ (ລວມລາຍການທີ່ຄ້າງຢູ່ຕອນເປີດໜ້າ)
+  useEffect(() => {
+    if (!isAdmin) return
+    const seen = new Set()
+    let cancelled = false
+    async function check() {
+      const { data } = await supabase
+        .from('timed_trades')
+        .select('id, user_id, side, duration_s, cost_thb, expires_at')
+        .eq('status', 'open')
+        .eq('is_approved', false)
+        .gt('expires_at', new Date().toISOString())
+      for (const t of data ?? []) {
+        if (cancelled || seen.has(t.id)) continue
+        seen.add(t.id)
+        const n = await nameOf(t.user_id)
+        const side = t.side === 'sell' ? 'ซื้อลง' : 'ซื้อขึ้น'
+        push({ kind: 'timed', key: t.id, userId: t.user_id, name: n, detail: `${n} · ${side} ${t.duration_s}S · ${formatThb(Number(t.cost_thb))}` })
+      }
+    }
+    check()
+    const timer = setInterval(check, TIMED_POLL_MS)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [isAdmin, push])
+
   // ກົດປ້າຍ → ໄປໜ້າຫຼັງບ້ານ ສ່ວນທີ່ກ່ຽວຂ້ອງ (AdminPage ອ່ານ state ນີ້)
   function onOpen(a) {
     if (a.kind === 'signup') navigate(`/admin/${a.userId}`, { state: { adminTab: 'users' } })
     else if (a.kind === 'chat') navigate('/admin', { state: { adminTab: 'messages', chatWith: { user_id: a.userId, name: a.name } } })
     else if (a.kind === 'topup') navigate('/admin', { state: { adminTab: 'topups' } })
     else if (a.kind === 'withdraw') navigate('/admin', { state: { adminTab: 'withdrawals' } })
+    else if (a.kind === 'timed') navigate('/admin', { state: { adminTab: 'approvals' } })
   }
 
   if (alerts.length === 0) return null

@@ -59,7 +59,7 @@ export function usePendingTimedTrades(enabled) {
 
   // ຄົບເວລາແລ້ວ = ລໍເຊີບເວີປິດ, ອະນຸມັດບໍ່ທັນແລ້ວ → ບໍ່ສະແດງ
   const pending = (rows ?? []).filter((r) => new Date(r.expires_at).getTime() > now)
-  return { rows: rows && pending, error, busyId, now, approve }
+  return { rows: rows && pending, error, busyId, now, approve, reload: load }
 }
 
 function timeLeft(expiresAt, now) {

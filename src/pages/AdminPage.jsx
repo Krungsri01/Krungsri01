@@ -63,6 +63,7 @@ export default function AdminPage() {
 
   // ລາຍການ ຊື້ຂຶ້ນ/ຊື້ລົງ ທີ່ລໍອະນຸມັດ: ໃຊ້ທັງແຖບ "อนุมัติเทรด" ແລະ ປຸ່ມຂ້າງຊື່ລູກຄ້າ
   const pendingTimed = usePendingTimedTrades(Boolean(isAdmin))
+  const reloadTimed = pendingTimed.reload
   const pendingTimedByUser = useMemo(() => {
     const m = new Map()
     for (const t of pendingTimed.rows ?? []) {
@@ -178,10 +179,11 @@ export default function AdminPage() {
       if (e.detail === 'signup') loadUsers()
       if (e.detail === 'topup') setTopupKey((k) => k + 1)
       if (e.detail === 'withdraw') setWithdrawKey((k) => k + 1)
+      if (e.detail === 'timed') reloadTimed()
     }
     window.addEventListener(ADMIN_ALERT_EVENT, onAlert)
     return () => window.removeEventListener(ADMIN_ALERT_EVENT, onAlert)
-  }, [loadUsers])
+  }, [loadUsers, reloadTimed])
 
   // ມາຈາກການກົດປ້າຍເຕືອນ → ເປີດແຖບ (ແລະ ຫ້ອງແຊັດ) ທີ່ກ່ຽວຂ້ອງ
   const location = useLocation()

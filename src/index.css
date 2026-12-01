@@ -3919,6 +3919,9 @@ button:not(:disabled):active,
 .admin-alert.is-withdraw {
   border-left-color: var(--down);
 }
+.admin-alert.is-timed {
+  border-left-color: #f0a030;
+}
 .admin-alert-body {
   flex: 1;
   display: flex;
