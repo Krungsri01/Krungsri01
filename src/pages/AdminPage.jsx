@@ -23,6 +23,7 @@ import AdminLineLink from '../components/AdminLineLink.jsx'
 import AdminTopups from '../components/AdminTopups.jsx'
 import AdminLogo from '../components/AdminLogo.jsx'
 import AdminMarquee from '../components/AdminMarquee.jsx'
+import AdminTimedApprovals, { usePendingTimedTrades } from '../components/AdminTimedApprovals.jsx'
 import { STARTING_CASH, computeCostBasis, summarizeAccount } from '../lib/portfolio.js'
 import { profilePhotoUrl } from '../lib/profilePhoto.js'
 import { sideLabel } from '../hooks/useTimedTrades.js'
@@ -59,6 +60,17 @@ export default function AdminPage() {
   const [withdrawKey, setWithdrawKey] = useState(0)
 
   const navigate = useNavigate()
+
+  // ລາຍການ ຊື້ຂຶ້ນ/ຊື້ລົງ ທີ່ລໍອະນຸມັດ: ໃຊ້ທັງແຖບ "อนุมัติเทรด" ແລະ ປຸ່ມຂ້າງຊື່ລູກຄ້າ
+  const pendingTimed = usePendingTimedTrades(Boolean(isAdmin))
+  const pendingTimedByUser = useMemo(() => {
+    const m = new Map()
+    for (const t of pendingTimed.rows ?? []) {
+      if (!m.has(t.user_id)) m.set(t.user_id, [])
+      m.get(t.user_id).push(t)
+    }
+    return m
+  }, [pendingTimed.rows])
 
   // ປ່ຽນແຖບຕອນເລື່ອນລົງໄປແລ້ວ → ເລື່ອນຂຶ້ນມາເທິງສຸດຂອງເນື້ອຫາແຖບໃໝ່ (ສຳຄັນເທິງມືຖື)
   const firstTab = useRef(true)
@@ -187,6 +199,8 @@ export default function AdminPage() {
     [r.email, r.display_name, r.first_name, r.last_name].some((v) => v?.toLowerCase().includes(q)),
   )
   const selected = rows.find((r) => r.id === userId)
+  const usersById = useMemo(() => new Map((users ?? []).map((u) => [u.id, u])), [users])
+  const pendingTimedCount = pendingTimed.rows?.length ?? 0
 
   // ມືຖື: ລາຍລະອຽດເປັນ pop-up → ລັອກການເລື່ອນໜ້າຫຼັງ (CSS ໃຊ້ສະເພາະຈໍແຄບ) ແລະ ກົດ Esc ປິດ
   const detailOpen = Boolean(selected) && tab === 'users'
@@ -235,6 +249,14 @@ export default function AdminPage() {
         </button>
         <button
           role="tab"
+          aria-selected={tab === 'approvals'}
+          className={tab === 'approvals' ? 'active' : ''}
+          onClick={() => setTab('approvals')}
+        >
+          อนุมัติเทรด {pendingTimedCount > 0 && <span className="badge">{pendingTimedCount}</span>}
+        </button>
+        <button
+          role="tab"
           aria-selected={tab === 'messages'}
           className={tab === 'messages' ? 'active' : ''}
           onClick={() => setTab('messages')}
@@ -265,6 +287,7 @@ export default function AdminPage() {
         </button>
       </div>
 
+      {tab === 'approvals' && <AdminTimedApprovals pending={pendingTimed} usersById={usersById} />}
       {tab === 'presets' && <AdminTradePresets />}
       {tab === 'logo' && (
         <>
@@ -367,6 +390,18 @@ export default function AdminPage() {
                         <Link to={`/admin/${r.id}`} className="link-gold">
                           {fullName(r)}
                         </Link>
+                        {/* ມີລາຍການລໍອະນຸມັດ → ກົດອະນຸມັດໄດ້ເລີຍ ບໍ່ຕ້ອງເປີດລາຍລະອຽດ */}
+                        {pendingTimedByUser.get(r.id)?.map((t) => (
+                          <button
+                            key={t.id}
+                            className="btn-approve btn-approve-inline"
+                            disabled={pendingTimed.busyId === t.id}
+                            onClick={() => pendingTimed.approve(t.id)}
+                            title="อนุมัติรายการนี้"
+                          >
+                            อนุมัติ {sideLabel(t.side)} {formatThb(Number(t.cost_thb))}
+                          </button>
+                        ))}
                       </td>
                       <td data-label="สถานะ">
                         <StatusTag status={r.status} />

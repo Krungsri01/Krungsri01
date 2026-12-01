@@ -1088,6 +1088,17 @@ button:disabled {
 .btn-approve:hover:not(:disabled) {
   filter: brightness(1.1);
 }
+/* ປຸ່ມອະນຸມັດເທຣດ ໃຕ້ຊື່ລູກຄ້າໃນຕາຕະລາງຜູ້ສະໝັກ */
+.admin-table .user-cell > .btn-approve-inline {
+  display: inline-block;
+  margin-top: 4px;
+  margin-right: 4px;
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  max-width: none;
+  overflow: visible;
+  flex-shrink: 0;
+}
 .btn-reject {
   white-space: nowrap;
   font-size: 0.8rem;
