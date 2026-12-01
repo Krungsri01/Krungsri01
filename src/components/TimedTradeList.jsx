@@ -1,4 +1,5 @@
 // ລາຍການຊື້/ຂາຍແບບກຳນົດເວລາ: ກຳລັງຖື (ນັບຖອຍຫຼັງ) ແລະ ຄົບເວລາແລ້ວ (ຜົນຈາກລາຄາຕະຫຼາດ)
+import { useState } from 'react'
 import { formatOz, formatPct, formatSignedThb, formatThb, trendClass } from '../lib/format.js'
 import { openPl, sideLabel } from '../hooks/useTimedTrades.js'
 
@@ -7,10 +8,24 @@ const fmtClock = (ms) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export default function TimedTradeList({ rows, now, price }) {
+// [แก้] เพิ่มรับ isAdmin และ onApprove
+export default function TimedTradeList({ rows, now, price, isAdmin = false, onApprove }) {
+  const [approvingId, setApprovingId] = useState(null)
+
   const openRows = rows?.filter((r) => r.status === 'open') ?? []
   const doneRows = rows?.filter((r) => r.status === 'settled').slice(0, 5) ?? []
   if (!openRows.length && !doneRows.length) return null
+
+  // [เพิ่ม] Handler กดปุ่ม Approve สำหรับ Admin
+  async function handleApprove(tradeId) {
+    if (!onApprove) return
+    setApprovingId(tradeId)
+    try {
+      await onApprove(tradeId)
+    } finally {
+      setApprovingId(null)
+    }
+  }
 
   return (
     <>
@@ -37,6 +52,18 @@ export default function TimedTradeList({ rows, now, price }) {
                     </span>
                     <span className={trendClass(pl)}>ประมาณ {formatSignedThb(pl)}</span>
                   </div>
+                  {/* [เพิ่ม] ปุ่ม Approve เฉพาะฝั่ง Admin เมื่อรายการยังไม่ถูก Approve */}
+                  {isAdmin && !r.is_approved && (
+                    <div className="timed-row small">
+                      <button
+                        type="button"
+                        disabled={approvingId === r.id}
+                        onClick={() => handleApprove(r.id)}
+                      >
+                        {approvingId === r.id ? 'กำลังอนุมัติ...' : 'Approve'}
+                      </button>
+                    </div>
+                  )}
                   <div className="timed-progress">
                     <span style={{ width: `${progress}%` }} />
                   </div>
