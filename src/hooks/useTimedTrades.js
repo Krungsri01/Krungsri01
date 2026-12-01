@@ -31,7 +31,8 @@ const toNum = (r) => ({
   expiresAt: new Date(r.expires_at).getTime(),
 })
 
-export function useTimedTrades({ onSettled } = {}) {
+// limit: ຈຳນວນລາຍການຫຼ້າສຸດທີ່ໂຫຼດ (ໜ້າເທຣດ 20, ໜ້າປະຫວັດໃຊ້ຫຼາຍກວ່າ)
+export function useTimedTrades({ onSettled, limit = 20 } = {}) {
   const { user } = useAuth()
   const [rows, setRows] = useState(null)
   const [error, setError] = useState(null)
@@ -43,14 +44,14 @@ export function useTimedTrades({ onSettled } = {}) {
       .from('timed_trades')
       .select('*')
       .order('opened_at', { ascending: false })
-      .limit(20)
+      .limit(limit)
     if (error) {
       setError(error.message)
       return
     }
     setRows(data.map(toNum))
     setError(null)
-  }, [user])
+  }, [user, limit])
 
   useEffect(() => {
     reload()

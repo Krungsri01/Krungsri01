@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import ChatBox from './ChatBox.jsx'
 import { fullName } from '../lib/format.js'
+import { clearChat } from '../lib/chatImages.js'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 const shortTime = (d) => {
   const date = new Date(d)
@@ -36,7 +38,26 @@ export default function AdminMessages({ onCountChange, openUser }) {
     }
   }, [load])
 
-  const unreadTotal = chats?.reduce((n, c) => n + Number(c.unread), 0) ?? 0
+  // ລ້າງແຊັດທຸກຫ້ອງ (ລຶບຂໍ້ຄວາມ ແລະ ຮູບທັງໝົດ) ເພື່ອບໍ່ໃຫ້ພື້ນທີ່ເຕັມ
+  const [askClearAll, setAskClearAll] = useState(false)
+  const [clearingAll, setClearingAll] = useState(false)
+  const [clearError, setClearError] = useState(null)
+  async function confirmClearAll() {
+    setClearingAll(true)
+    setClearError(null)
+    try {
+      await clearChat(null)
+      setAskClearAll(false)
+      setSelectedId(null)
+      load()
+    } catch (err) {
+      setClearError(err.message)
+    } finally {
+      setClearingAll(false)
+    }
+  }
+
+  const unreadTotal =chats?.reduce((n, c) => n + Number(c.unread), 0) ?? 0
   useEffect(() => {
     onCountChange?.(unreadTotal)
   }, [unreadTotal, onCountChange])
@@ -61,7 +82,21 @@ export default function AdminMessages({ onCountChange, openUser }) {
   return (
     <div className={`admin-chat ${selected ? 'has-room' : ''}`}>
       <section className="card chat-list-card">
-        <h2>ห้องแชท</h2>
+        <div className="card-head">
+          <h2>ห้องแชท</h2>
+          {chats?.length > 0 && (
+            <button
+              type="button"
+              className="chat-clear"
+              onClick={() => {
+                setClearError(null)
+                setAskClearAll(true)
+              }}
+            >
+              ล้างแชททั้งหมด
+            </button>
+          )}
+        </div>
         {error && <p className="msg error">{error}</p>}
         {!chats && <p className="muted">กำลังโหลด...</p>}
         {chats?.length === 0 && <p className="muted">ยังไม่มีผู้ใช้ส่งข้อความ</p>}
@@ -106,6 +141,18 @@ export default function AdminMessages({ onCountChange, openUser }) {
           <p className="muted center">เลือกห้องแชทด้านซ้ายเพื่อเริ่มตอบ</p>
         </section>
       )}
+
+      <ConfirmDialog
+        open={askClearAll}
+        title="ล้างแชททั้งหมด"
+        message={`ลบข้อความและรูปในแชททุกห้อง (${chats?.length ?? 0} ห้อง) ถาวร กู้คืนไม่ได้ การล้างจะถูกบันทึกไว้`}
+        confirmText="ล้างแชททั้งหมด"
+        requireText="ล้างแชท"
+        busy={clearingAll}
+        error={clearError}
+        onConfirm={confirmClearAll}
+        onCancel={() => setAskClearAll(false)}
+      />
     </div>
   )
 }

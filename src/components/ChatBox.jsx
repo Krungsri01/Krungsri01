@@ -4,6 +4,7 @@ import { useChat } from '../hooks/useChat.js'
 import { chatImageUrl, uploadChatImage } from '../lib/chatImages.js'
 import { MAX_INPUT_BYTES } from '../lib/shrinkImage.js'
 import ImageViewer from './ImageViewer.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 const MAX_LENGTH = 2000
 // ຄຳທັກທາຍສຳຮອງ: ປົກກະຕິເຊີບເວີບັນທຶກໃຫ້ (migration 027, chat_greet)
@@ -49,7 +50,8 @@ function ChatImage({ path, onLoad }) {
 }
 
 export default function ChatBox({ roomUserId, role, title, subtitle, onBack, onClose }) {
-  const { messages: dbMessages, error, connected, send, removeImage, greetFailed } = useChat(roomUserId, role)
+  const { messages: dbMessages, error, connected, send, removeImage, clear, greetFailed } = useChat(roomUserId, role)
+  const [clearing, setClearing] = useState(false)
   // ເວລາທີ່ເຂົ້າຫ້ອງ → ຄຳທັກທາຍຢູ່ຕໍ່ຈາກຂໍ້ຄວາມເກົ່າ ແລະ ກ່ອນຂໍ້ຄວາມໃໝ່
   const [enteredAt] = useState(() => new Date().toISOString())
   const messages =
@@ -109,6 +111,22 @@ export default function ChatBox({ roomUserId, role, title, subtitle, onBack, onC
     }
   }
 
+  // admin ລ້າງແຊັດທັງຫ້ອງ (ຖາມຢືນຢັນກ່ອນ ເພາະກູ້ຄືນບໍ່ໄດ້)
+  const [askClear, setAskClear] = useState(false)
+  const [clearError, setClearError] = useState(null)
+  async function confirmClear() {
+    setClearing(true)
+    setClearError(null)
+    try {
+      await clear()
+      setAskClear(false)
+    } catch (err) {
+      setClearError(err.message)
+    } finally {
+      setClearing(false)
+    }
+  }
+
   const canSend = !sending && (text.trim() !== '' || picked)
 
   async function handleSend(e) {
@@ -157,6 +175,18 @@ export default function ChatBox({ roomUserId, role, title, subtitle, onBack, onC
         <span className={`chat-status ${connected ? 'on' : ''}`}>
           <span className="live-dot" /> <span className="chat-status-text">{connected ? 'เชื่อมต่อแล้ว' : 'กำลังเชื่อมต่อ...'}</span>
         </span>
+        {role === 'admin' && dbMessages?.length > 0 && (
+          <button
+            type="button"
+            className="chat-clear"
+            onClick={() => {
+              setClearError(null)
+              setAskClear(true)
+            }}
+          >
+            ล้างแชท
+          </button>
+        )}
         {/* ປຸ່ມປິດແຊັດ (ແຊັດທີ່ເປີດຈາກຄຳຂໍຝາກ/ຖອນ) */}
         {onClose && (
           <button type="button" className="chat-close" onClick={onClose} aria-label="ปิดแชท">
@@ -265,6 +295,19 @@ export default function ChatBox({ roomUserId, role, title, subtitle, onBack, onC
         </button>
       </form>
       {sendError && <p className="msg error">{sendError}</p>}
+
+      {role === 'admin' && (
+        <ConfirmDialog
+          open={askClear}
+          title="ล้างแชทห้องนี้"
+          message={`ลบข้อความและรูปทั้งหมดในแชทของ ${title} ถาวร กู้คืนไม่ได้ การล้างจะถูกบันทึกไว้`}
+          confirmText="ล้างแชท"
+          busy={clearing}
+          error={clearError}
+          onConfirm={confirmClear}
+          onCancel={() => setAskClear(false)}
+        />
+      )}
     </section>
   )
 }

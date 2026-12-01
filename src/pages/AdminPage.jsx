@@ -1,4 +1,4 @@
-// ໜ້າຫຼັງບ້ານ: ລາຍຊື່ຜູ້ສະໝັກ ແລະ ລາຍລະອຽດຂອງແຕ່ລະຄົນ (ອ່ານຢ່າງດຽວ)
+// ໜ້າຫຼັງບ້ານ: ລາຍຊື່ຜູ້ສະໝັກ ແລະ ລາຍລະອຽດຂອງແຕ່ລະຄົນ (admin ແກ້ໄຂຂໍ້ມູນໄດ້ຜ່ານ EditProfileDialog)
 // /admin           → ລາຍຊື່ທັງໝົດ
 // /admin/:userId   → ລາຍຊື່ + ລາຍລະອຽດຂອງຄົນທີ່ເລືອກ
 import { displayLogin } from '../lib/username.js'
@@ -13,6 +13,7 @@ import ChatBox from '../components/ChatBox.jsx'
 import ImageViewer from '../components/ImageViewer.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import AdjustCashDialog from '../components/AdjustCashDialog.jsx'
+import EditProfileDialog from '../components/EditProfileDialog.jsx'
 import { ADMIN_ALERT_EVENT } from '../components/AdminAlerts.jsx'
 import AdminTradePresets from '../components/AdminTradePresets.jsx'
 import AdminPageEditor from '../components/AdminPageEditor.jsx'
@@ -24,6 +25,7 @@ import AdminLogo from '../components/AdminLogo.jsx'
 import AdminMarquee from '../components/AdminMarquee.jsx'
 import { STARTING_CASH, computeCostBasis, summarizeAccount } from '../lib/portfolio.js'
 import { profilePhotoUrl } from '../lib/profilePhoto.js'
+import { sideLabel } from '../hooks/useTimedTrades.js'
 import { formatDateTime, formatShortDateTime, formatOz, formatPct, formatSignedThb, formatThb, fullName, trendClass } from '../lib/format.js'
 
 // ແປງແຖວຈາກ SQL ເປັນ object ທີ່ມີຕົວເລກແທ້ ແລະ ມູນຄ່າປັດຈຸບັນ
@@ -150,6 +152,8 @@ export default function AdminPage() {
 
   // ປັບເງິນສົດຂອງຜູ້ໃຊ້ທີ່ເລືອກ (ເປີດກ່ອງ AdjustCashDialog)
   const [adjusting, setAdjusting] = useState(false)
+  // ແກ້ໄຂຂໍ້ມູນຜູ້ສະໝັກທີ່ເລືອກ (ເປີດກ່ອງ EditProfileDialog)
+  const [editing, setEditing] = useState(false)
 
   // ກົດອີເມລໃນແຖບຂໍ້ຄວາມ → URL ປ່ຽນເປັນ /admin/:id → ສະຫຼັບໄປແຖບຜູ້ສະໝັກ
   useEffect(() => {
@@ -422,6 +426,7 @@ export default function AdminPage() {
             onSetStatus={(status) => setStatus(selected, status)}
             statusBusy={statusBusyId === selected.id}
             onAdjustCash={() => setAdjusting(true)}
+            onEdit={() => setEditing(true)}
             isSelf={selected.id === user?.id}
             onSetAdmin={(makeAdmin) => askRole(selected, makeAdmin)}
           />
@@ -466,6 +471,16 @@ export default function AdminPage() {
         }}
         onCancel={() => setAdjusting(false)}
       />
+
+      <EditProfileDialog
+        open={editing && Boolean(selected)}
+        user={selected}
+        onDone={() => {
+          setEditing(false)
+          loadUsers()
+        }}
+        onCancel={() => setEditing(false)}
+      />
     </div>
   )
 }
@@ -508,7 +523,7 @@ function StatusTag({ status }) {
 }
 const AdminTag = () => <span className="tag admin-role">ผู้ดูแลระบบ</span>
 
-function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy, onAdjustCash, isSelf, onSetAdmin }) {
+function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy, onAdjustCash, onEdit, isSelf, onSetAdmin }) {
   const [trades, setTrades] = useState(null)
   const [photo, setPhoto] = useState({ path: null, url: null })
 
@@ -530,6 +545,24 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
     supabase.rpc('admin_user_trades', { p_user: user.id }).then(({ data }) => {
       if (!cancelled) setTrades(data ?? [])
     })
+    return () => {
+      cancelled = true
+    }
+  }, [user.id])
+
+  // ລາຍການ ຊື້ຂຶ້ນ/ຊື້ລົງ (admin ອ່ານໄດ້ຜ່ານ policy ຂອງ migration 038)
+  const [timedTrades, setTimedTrades] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    supabase
+      .from('timed_trades')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('opened_at', { ascending: false })
+      .limit(200)
+      .then(({ data }) => {
+        if (!cancelled) setTimedTrades(data ?? [])
+      })
     return () => {
       cancelled = true
     }
@@ -607,6 +640,9 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
       </dl>
 
       <div className="status-actions">
+        <button className="btn-adjust" onClick={onEdit}>
+          แก้ไขข้อมูล
+        </button>
         <button className="btn-adjust" onClick={onAdjustCash}>
           ปรับเงิน
         </button>
@@ -646,8 +682,28 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
       />
 
       <h2 className="detail-subhead">ประวัติการซื้อขาย</h2>
-      {!trades && <p className="muted">กำลังโหลด...</p>}
-      {trades?.length === 0 && <p className="muted">ยังไม่มีการซื้อขาย</p>}
+      {(!trades || !timedTrades) && <p className="muted">กำลังโหลด...</p>}
+      {trades?.length === 0 && timedTrades?.length === 0 && <p className="muted">ยังไม่มีการซื้อขาย</p>}
+      {timedTrades?.length > 0 && (
+        <ul className="recent-list">
+          {timedTrades.map((r) => {
+            const done = r.status === 'settled'
+            const pl = done ? Number(r.payout_thb) - Number(r.cost_thb) : 0
+            return (
+              <li key={`timed-${r.id}`}>
+                <span className={r.side === 'sell' ? 'down' : 'up'}>
+                  {sideLabel(r.side)} {r.duration_s}S
+                </span>
+                <span>{formatThb(r.cost_thb)}</span>
+                <span className="muted small">{formatDateTime(r.opened_at)}</span>
+                <span className={`num ${done ? trendClass(pl) : 'muted'}`}>
+                  {done ? `${formatSignedThb(pl)} (${formatPct((pl / Number(r.cost_thb)) * 100)})` : 'กำลังถือ'}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
       {trades?.length > 0 && (
         <ul className="recent-list">
           {trades.map((t) => (

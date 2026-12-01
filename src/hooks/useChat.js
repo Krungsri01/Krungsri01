@@ -9,7 +9,7 @@
 //   RLS ຍັງໃຊ້ກັບ Realtime → ຜູ້ໃຊ້ບໍ່ໄດ້ຮັບຂໍ້ຄວາມຂອງຫ້ອງອື່ນ
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
-import { deleteChatImage } from '../lib/chatImages.js'
+import { clearChat, deleteChatImage } from '../lib/chatImages.js'
 
 // ເພີ່ມ ຫຼື ແທນທີ່ຂໍ້ຄວາມຕາມ id ແລ້ວລຽງຕາມເວລາ (ກັນຂໍ້ຄວາມຊ້ຳ)
 function upsert(list, msg) {
@@ -108,5 +108,11 @@ export function useChat(roomUserId, role) {
     )
   }, [])
 
-  return { messages, error, connected, send, removeImage, greetFailed }
+  // admin: ລ້າງແຊັດທັງຫ້ອງ (ລຶບຂໍ້ຄວາມ ແລະ ໄຟລ໌ຮູບ) → ຫ້ອງວ່າງທັນທີ
+  const clear = useCallback(async () => {
+    await clearChat(roomUserId)
+    setMessages([])
+  }, [roomUserId])
+
+  return { messages, error, connected, send, removeImage, clear, greetFailed }
 }

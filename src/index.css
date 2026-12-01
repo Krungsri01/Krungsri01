@@ -1426,6 +1426,25 @@ textarea:focus {
 .chat-list-card h2 {
   padding: 0 8px;
 }
+.chat-list-card .card-head {
+  padding-right: 8px;
+}
+/* ປຸ່ມລ້າງແຊັດ (admin): ຫ້ອງດຽວໃນຫົວແຊັດ ແລະ ທຸກຫ້ອງໃນລາຍຊື່ */
+.chat-clear {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--down);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--down);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.chat-clear:hover {
+  background: var(--down);
+  color: #fff;
+}
 .chat-list {
   list-style: none;
   margin: 0;

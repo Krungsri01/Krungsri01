@@ -37,3 +37,16 @@ export async function deleteChatImage(messageId) {
   const { error: rmError } = await supabase.storage.from(CHAT_IMAGE_BUCKET).remove([path])
   if (rmError) throw new Error(`ซ่อนรูปแล้ว แต่ลบไฟล์ไม่สำเร็จ: ${rmError.message}`)
 }
+
+// admin: ລ້າງແຊັດຫ້ອງດຽວ (roomUserId) ຫຼື ທຸກຫ້ອງ (null) → ລຶບຂໍ້ຄວາມ ແລ້ວລຶບໄຟລ໌ຮູບ (migration 037)
+export async function clearChat(roomUserId = null) {
+  const { data: paths, error } = await supabase.rpc('admin_clear_chat', { p_user: roomUserId })
+  if (error) throw new Error(error.message)
+  const list = paths ?? []
+  list.forEach((p) => cache.delete(p))
+  // storage ລຶບໄດ້ເທື່ອລະບໍ່ເກີນ 1,000 ໄຟລ໌
+  for (let i = 0; i < list.length; i += 1000) {
+    const { error: rmError } = await supabase.storage.from(CHAT_IMAGE_BUCKET).remove(list.slice(i, i + 1000))
+    if (rmError) throw new Error(`ลบข้อความแล้ว แต่ลบไฟล์รูปไม่สำเร็จ: ${rmError.message}`)
+  }
+}
