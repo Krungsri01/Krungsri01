@@ -23,6 +23,8 @@ export const sideLabel = (side) => (side === 'sell' ? 'ซื้อลง' : '�
 
 const toNum = (r) => ({
   ...r,
+  // [เพิ่ม] เก็บสถานะว่า Admin กด Approve หรือยัง (default เป็น false)
+  is_approved: Boolean(r.is_approved),
   quantity_oz: Number(r.quantity_oz),
   entry_price_thb: Number(r.entry_price_thb),
   cost_thb: Number(r.cost_thb),
@@ -95,5 +97,17 @@ export function useTimedTrades({ onSettled, limit = 20 } = {}) {
     [reload],
   )
 
-  return { rows, error, now, open, reload }
+  // [เพิ่ม] สำหรับฝั่ง Admin กด Approve รายการที่ยังเปิดอยู่
+  const approveTrade = useCallback(
+    async (tradeId) => {
+      const { data, error } = await supabase.rpc('admin_approve_timed_trade', { p_trade_id: tradeId })
+      if (error) throw new Error(error.message)
+      await reload()
+      return toNum(data)
+    },
+    [reload],
+  )
+
+  // [แก้] เพิ่ม approveTrade ใน return
+  return { rows, error, now, open, approveTrade, reload }
 }
