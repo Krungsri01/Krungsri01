@@ -14,8 +14,10 @@ export const PAYOUT_PCT_BY_DURATION = { 300: 6, 600: 10, 900: 15, 1200: 20 }
 // ຜົນປະມານ ຂອງລາຍການທີ່ຍັງເປີດຢູ່ ຖ້າປິດທີ່ລາຄາຕອນນີ້ (ແບບເປີເຊັນຄົງທີ່, migration 028)
 // ຊື້ຂຶ້ນ: ລາຄາສູງກວ່າລາຄາເຂົ້າ = ຖືກ · ຊື້ລົງ: ລາຄາຕ່ຳກວ່າລາຄາເຂົ້າ = ຖືກ
 export function openPl(row, price) {
-  if (!price || price === row.entry_price_thb) return 0
   const pct = (PAYOUT_PCT_BY_DURATION[row.duration_s] ?? 0) / 100
+  // admin ອະນຸມັດແລ້ວ = ຊະນະເລີຍ (migration 041)
+  if (row.is_approved) return row.cost_thb * pct
+  if (!price || price === row.entry_price_thb) return 0
   const right = row.side === 'sell' ? price < row.entry_price_thb : price > row.entry_price_thb
   return right ? row.cost_thb * pct : -row.cost_thb * pct
 }
