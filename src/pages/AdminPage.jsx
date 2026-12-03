@@ -14,6 +14,7 @@ import ImageViewer from '../components/ImageViewer.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import AdjustCashDialog from '../components/AdjustCashDialog.jsx'
 import EditProfileDialog from '../components/EditProfileDialog.jsx'
+import SetPasswordDialog from '../components/SetPasswordDialog.jsx'
 import { ADMIN_ALERT_EVENT } from '../components/AdminAlerts.jsx'
 import AdminTradePresets from '../components/AdminTradePresets.jsx'
 import AdminPageEditor from '../components/AdminPageEditor.jsx'
@@ -167,6 +168,8 @@ export default function AdminPage() {
   const [adjusting, setAdjusting] = useState(false)
   // ແກ້ໄຂຂໍ້ມູນຜູ້ສະໝັກທີ່ເລືອກ (ເປີດກ່ອງ EditProfileDialog)
   const [editing, setEditing] = useState(false)
+  // ຕັ້ງລະຫັດຜ່ານໃໝ່ໃຫ້ຜູ້ສະໝັກທີ່ເລືອກ (ເປີດກ່ອງ SetPasswordDialog)
+  const [settingPassword, setSettingPassword] = useState(false)
 
   // ກົດອີເມລໃນແຖບຂໍ້ຄວາມ → URL ປ່ຽນເປັນ /admin/:id → ສະຫຼັບໄປແຖບຜູ້ສະໝັກ
   useEffect(() => {
@@ -464,6 +467,7 @@ export default function AdminPage() {
             statusBusy={statusBusyId === selected.id}
             onAdjustCash={() => setAdjusting(true)}
             onEdit={() => setEditing(true)}
+            onSetPassword={() => setSettingPassword(true)}
             isSelf={selected.id === user?.id}
             onSetAdmin={(makeAdmin) => askRole(selected, makeAdmin)}
           />
@@ -518,6 +522,13 @@ export default function AdminPage() {
         }}
         onCancel={() => setEditing(false)}
       />
+
+      <SetPasswordDialog
+        open={settingPassword && Boolean(selected)}
+        user={selected}
+        onDone={() => setSettingPassword(false)}
+        onCancel={() => setSettingPassword(false)}
+      />
     </div>
   )
 }
@@ -560,7 +571,7 @@ function StatusTag({ status }) {
 }
 const AdminTag = () => <span className="tag admin-role">ผู้ดูแลระบบ</span>
 
-function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy, onAdjustCash, onEdit, isSelf, onSetAdmin }) {
+function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy, onAdjustCash, onEdit, onSetPassword, isSelf, onSetAdmin }) {
   const [trades, setTrades] = useState(null)
   const [photo, setPhoto] = useState({ path: null, url: null })
 
@@ -696,6 +707,12 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
         <button className="btn-adjust" onClick={onEdit}>
           แก้ไขข้อมูล
         </button>
+        {/* ຕັ້ງລະຫັດໃໝ່ໄດ້ສະເພາະຜູ້ໃຊ້ທົ່ວໄປ (ບໍ່ແມ່ນ admin, ບໍ່ແມ່ນຕົນເອງ) */}
+        {!isSelf && !user.is_admin && (
+          <button className="btn-adjust" onClick={onSetPassword}>
+            ตั้งรหัสผ่านใหม่
+          </button>
+        )}
         <button className="btn-adjust" onClick={onAdjustCash}>
           ปรับเงิน
         </button>
