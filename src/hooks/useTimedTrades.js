@@ -44,9 +44,11 @@ export function useTimedTrades({ onSettled, limit = 20 } = {}) {
 
   const reload = useCallback(async () => {
     if (!user) return
+    // ຕ້ອງກອງ user_id ເອງ: admin ອ່ານລາຍການຂອງທຸກຄົນໄດ້ (policy migration 038)
     const { data, error } = await supabase
       .from('timed_trades')
       .select('*')
+      .eq('user_id', user.id)
       .order('opened_at', { ascending: false })
       .limit(limit)
     if (error) {
