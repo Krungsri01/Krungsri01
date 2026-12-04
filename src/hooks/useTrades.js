@@ -10,10 +10,11 @@ export function useTrades() {
 
   const reload = useCallback(async () => {
     if (!user) return
-    // RLS ໃນຖານຂໍ້ມູນຮັບປະກັນວ່າຈະໄດ້ແຕ່ trades ຂອງຕົນເອງ
+    // ກອງ user_id ເອງດ້ວຍ: ກັນກໍລະນີ admin ອ່ານຂອງທຸກຄົນໄດ້ (ຄືກັບ timed_trades)
     const { data, error } = await supabase
       .from('trades')
       .select('id, side, quantity_oz, price_thb, total_thb, created_at')
+      .eq('user_id', user.id)
       .order('created_at', { ascending: true })
 
     if (error) {

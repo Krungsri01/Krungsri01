@@ -1028,6 +1028,14 @@ button:disabled {
 .detail-subhead {
   margin-top: 20px;
 }
+/* ຫົວຂໍ້ + ປຸ່ມ (ເຊັ່ນ ລ້າງປະຫວັດ) ຢູ່ແຖວດຽວກັນ */
+.detail-subhead-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
 /* ໜ້າລໍຖ້າອະນຸມັດ */
 .pending-card {
   text-align: center;
