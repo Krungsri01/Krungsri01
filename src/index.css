@@ -1114,6 +1114,7 @@ button:disabled {
 }
 .status-actions {
   display: flex;
+  flex-wrap: wrap; /* ປຸ່ມຫຼາຍ → ລົງແຖວໃໝ່ ບໍ່ທະລຸຂອບກາດ */
   gap: 8px;
   margin-top: 8px;
 }
