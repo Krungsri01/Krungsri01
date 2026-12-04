@@ -470,6 +470,7 @@ export default function AdminPage() {
             onSetPassword={() => setSettingPassword(true)}
             isSelf={selected.id === user?.id}
             onSetAdmin={(makeAdmin) => askRole(selected, makeAdmin)}
+            onHistoryCleared={loadUsers}
           />
         )}
       </div>
@@ -571,8 +572,28 @@ function StatusTag({ status }) {
 }
 const AdminTag = () => <span className="tag admin-role">ผู้ดูแลระบบ</span>
 
-function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy, onAdjustCash, onEdit, onSetPassword, isSelf, onSetAdmin }) {
+function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy, onAdjustCash, onEdit, onSetPassword, isSelf, onSetAdmin, onHistoryCleared }) {
   const [trades, setTrades] = useState(null)
+  // ເພີ່ມຂຶ້ນຫຼັງລ້າງປະຫວັດ → ໂຫຼດລາຍການຄືນ
+  const [historyKey, setHistoryKey] = useState(0)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [clearing, setClearing] = useState(false)
+  const [clearError, setClearError] = useState(null)
+
+  // ລ້າງປະຫວັດການຊື້ຂາຍ (migration 042): ລາຍການທີ່ຍັງເປີດຢູ່ບໍ່ຖືກລຶບ
+  async function clearHistory() {
+    setClearing(true)
+    setClearError(null)
+    const { error } = await supabase.rpc('admin_clear_trade_history', { p_user: user.id })
+    setClearing(false)
+    if (error) {
+      setClearError(error.message)
+      return
+    }
+    setConfirmClear(false)
+    setHistoryKey((k) => k + 1)
+    onHistoryCleared?.()
+  }
   const [photo, setPhoto] = useState({ path: null, url: null })
 
   // ຮູບຢູ່ໃນ bucket ສ່ວນຕົວ → ຂໍ URL ຊົ່ວຄາວ
@@ -596,7 +617,7 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
     return () => {
       cancelled = true
     }
-  }, [user.id])
+  }, [user.id, historyKey])
 
   // ລາຍການ ຊື້ຂຶ້ນ/ຊື້ລົງ (admin ອ່ານໄດ້ຜ່ານ policy ຂອງ migration 038)
   const [timedTrades, setTimedTrades] = useState(null)
@@ -617,7 +638,7 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
     return () => {
       cancelled = true
     }
-  }, [user.id])
+  }, [user.id, historyKey])
 
   // [เพิ่ม] ฟังก์ชันให้ Admin กด Approve รายการ timed_trades ที่ยังเปิดอยู่
   async function handleApproveTimedTrade(tradeId) {
@@ -751,7 +772,21 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
         onClose={() => setViewingPhoto(false)}
       />
 
-      <h2 className="detail-subhead">ประวัติการซื้อขาย</h2>
+      <div className="detail-subhead-row">
+        <h2 className="detail-subhead">ประวัติการซื้อขาย</h2>
+        {/* ມີລາຍການທີ່ລຶບໄດ້ (ຊື້ຂາຍທອງ ຫຼື ໄມ້ທີ່ປິດແລ້ວ) ຈຶ່ງສະແດງປຸ່ມ */}
+        {(trades?.length > 0 || timedTrades?.some((r) => r.status !== 'open')) && (
+          <button
+            className="btn-reject"
+            onClick={() => {
+              setClearError(null)
+              setConfirmClear(true)
+            }}
+          >
+            ล้างประวัติทั้งหมด
+          </button>
+        )}
+      </div>
       {(!trades || !timedTrades) && <p className="muted">กำลังโหลด...</p>}
       {trades?.length === 0 && timedTrades?.length === 0 && <p className="muted">ยังไม่มีการซื้อขาย</p>}
       {timedTrades?.length > 0 && (
@@ -798,6 +833,17 @@ function UserDetail({ user, price, canDelete, onDelete, onSetStatus, statusBusy,
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={confirmClear}
+        title="ล้างประวัติการซื้อขาย"
+        message={`ลบประวัติการซื้อขายทั้งหมดของ ${fullName(user)} กู้คืนไม่ได้ รายการที่ยังถืออยู่จะไม่ถูกลบ เงินสดและทองที่ถือไม่เปลี่ยน การล้างจะถูกบันทึกไว้`}
+        confirmText="ล้างประวัติ"
+        busy={clearing}
+        error={clearError}
+        onConfirm={clearHistory}
+        onCancel={() => setConfirmClear(false)}
+      />
 
       {canDelete && (
         <div className="danger-zone admin-danger">
